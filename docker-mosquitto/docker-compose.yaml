@@ -1,23 +1,23 @@
 services:
   mosquitto:
     image: eclipse-mosquitto:latest
-    container_name: mosquitto
+    container_name: gr-docker-mosquitto-broker
     restart: unless-stopped
+    environment:
+      - TZ=${TZ:-Asia/Bangkok}
     ports:
-      - "1883:1883"       # MQTT TCP
-      - "9001:9001"       # MQTT WebSockets
+      - "${MOSQUITTO_MQTT_PORT:-40109}:1883"       # MQTT TCP
+      - "${MOSQUITTO_WS_PORT:-40110}:9001"         # MQTT WebSockets
     volumes:
-      - mosquitto_config:/mosquitto/config
-      - mosquitto_data:/mosquitto/data
-      - mosquitto_log:/mosquitto/log
+      - ${GR_VOLUMES_ROOT:-/srv/greenrich/volumes}/docker-mosquitto/config:/mosquitto/config
+      - ${GR_VOLUMES_ROOT:-/srv/greenrich/volumes}/docker-mosquitto/data:/mosquitto/data
+      - ${GR_VOLUMES_ROOT:-/srv/greenrich/volumes}/docker-mosquitto/log:/mosquitto/log
     networks:
-      - iiot-net
-
-volumes:
-  mosquitto_config:
-  mosquitto_data:
-  mosquitto_log:
+      iiot-net:
+        aliases:
+          - mosquitto
 
 networks:
   iiot-net:
     external: true
+    name: ${SHARED_NETWORK:-iiot-net}

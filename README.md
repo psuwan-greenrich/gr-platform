@@ -1,6 +1,6 @@
 # GreenRich IIoT & Surveillance Platform (`gr-platform`)
 
-Monorepo for the **GreenRich IIoT & Surveillance Platform**, containing application services and Docker infrastructure configurations connected over a shared external Docker network (`iiot-net`).
+Monorepo for the **GreenRich IIoT & Surveillance Platform**, containing application services and Docker infrastructure configurations connected over a shared external Docker network (`iiot-net`) with standardized `40100–40199` host ports (plus `554` RTSP / `1935` RTMP), `TZ=Asia/Bangkok`, `gr-<folder>-<service>` naming, and centralized volume storage under `${GR_VOLUMES_ROOT:-/srv/greenrich/volumes}`.
 
 ---
 
@@ -8,43 +8,57 @@ Monorepo for the **GreenRich IIoT & Surveillance Platform**, containing applicat
 
 ```mermaid
 flowchart LR
-    Sensors["IIoT Gateways / Sensors"] -->|"MQTT :1883 / :9001"| Mosquitto["docker-mosquitto"]
-    Mosquitto --> Telegraf["docker-telegraf"]
-    Telegraf --> Postgres["docker-postgresql<br/>(TimescaleDB :5432)"]
+    Sensors["IIoT Gateways / Sensors"] -->|"MQTT :40109 / :40110"| Mosquitto["docker-mosquitto<br/>(gr-docker-mosquitto-broker)"]
+    Mosquitto --> Telegraf["docker-telegraf<br/>(gr-docker-telegraf-agent)"]
+    Telegraf --> Postgres["docker-postgresql<br/>(gr-docker-postgresql-db :40111)"]
 
-    Cameras["4G H.265 Cameras"] -->|"RTSP/RTMP/SRT"| MediaMTX["docker-mediamtx<br/>(:8554 / :8888 / :8889)"]
-    MediaMTX --> Netcam["dev-netcam<br/>(FastAPI + React)"]
+    Cameras["4G H.265 Cameras"] -->|"RTSP :554 / RTMP :1935 / SRT :40108"| MediaMTX["docker-mediamtx<br/>(gr-docker-mediamtx-server)"]
+    MediaMTX --> Netcam["dev-netcam<br/>(gr-dev-netcam-web :40101)"]
     Netcam --> Postgres
 
-    FTP["Camera FTP Snapshots"] --> Upimage["dev-upimage<br/>(cam-ftp-viewer :8084)"]
-    Upimage -->|"POST /api/v1/alerts"| Notify["dev-notify<br/>(:4200)"]
+    FTP["Camera FTP Snapshots"] --> Upimage["dev-upimage<br/>(gr-dev-upimage-cam-viewer :40104)"]
+    Upimage -->|"POST /api/v1/alerts"| Notify["dev-notify<br/>(gr-dev-notify-app :40102)"]
     Notify --> Postgres
 
-    Postgres --> Frontend["dev-frontend<br/>(React 19 + Vite :5173)"]
-    MediaMTX -->|"HLS / WebRTC"| Frontend
+    Postgres --> Frontend["dev-frontend<br/>(gr-dev-frontend-app :40100)"]
+    MediaMTX -->|"HLS :40105 / WebRTC :40106"| Frontend
 ```
 
 ---
 
-## Repository Structure
+## Port & Resource Allocation
 
 ### Application Services
 
-| Directory | Description | Tech Stack | Default Port | Docs |
-|---|---|---|---|---|
-| `dev-frontend/` | IIoT dashboard with 6-level geographical drill-down, live PostgreSQL telemetry (`mqtt_consumer`), Demo mode, Recharts, and RTSP/HLS player | React 19, Vite 8, TypeScript, Tailwind CSS | `5173` | [README](dev-frontend/README.md) |
-| `dev-netcam/` | 4G H.265 surveillance & recording console for MediaMTX (camera management, HLS live grid, recording playback/download, RBAC) | FastAPI, Alembic, PostgreSQL, React, nginx | Configurable (`WEB_PORT`) | [README](dev-netcam/README.md) |
-| `dev-notify/` | Centralized alert & notification hub with idempotency, cooldown/debounce, recovery correlation, YAML/JSON routing, and DLQ | Node.js, Fastify, TypeScript, SQLite/PostgreSQL | `4200` | [README](dev-notify/README.md) |
-| `dev-upimage/` | FTP image watcher (`cam-ftp-viewer`) that serves intrusion snapshots and forwards alert events to `dev-notify` | Python, FastAPI, Watchdog | `8084` (`8000` internal) | — |
+| Directory | Service | Container Name | Tech Stack | Host Port | Container Port | Docs |
+|---|---|---|---|---|---|---|
+| `dev-frontend/` | `greenrich-frontend` | `gr-dev-frontend-app` | React 19, Vite 8, TypeScript, Tailwind CSS | `40100` | `5173/tcp` | [README](dev-frontend/README.md) |
+| `dev-netcam/` | `backend`, `web` | `gr-dev-netcam-backend`, `gr-dev-netcam-web` | FastAPI, Alembic, PostgreSQL, React, nginx | `40101` (web) | `80/tcp` (web), `8000/tcp` (backend) | [README](dev-netcam/README.md) |
+| `dev-notify/` | `dev-notify`, `redis` | `gr-dev-notify-app`, `gr-dev-notify-redis` | Node.js, Fastify, TypeScript, SQLite/PostgreSQL, Redis | `40102` (app), `40103` (redis) | `4200/tcp`, `6379/tcp` | [README](dev-notify/README.md) |
+| `dev-upimage/` | `cam-viewer` | `gr-dev-upimage-cam-viewer` | Python, FastAPI, Watchdog | `40104` | `8000/tcp` | — |
 
 ### Docker Infrastructure
 
-| Directory | Service | Container Name | Ports |
-|---|---|---|---|
-| `docker-postgresql/` | TimescaleDB (PostgreSQL 17) + Adminer | `iiot-postgres`, `iiot-adminer` | `5432` (DB), `8081` (Adminer) |
-| `docker-mosquitto/` | Eclipse Mosquitto MQTT Broker | `mosquitto` | `1883` (MQTT), `9001` (WebSockets) |
-| `docker-telegraf/` | Telegraf MQTT-to-PostgreSQL consumer | `svr-telegraf` | — |
-| `docker-mediamtx/` | MediaMTX RTSP/RTMP/SRT/HLS/WebRTC media server | `mediamtx` | `8554`, `1935`, `8888`, `8889`, `8890/udp`, `8189/udp` |
+| Directory | Service | Container Name | Host Ports | Container Ports |
+|---|---|---|---|---|
+| `docker-mediamtx/` | `mediamtx` | `gr-docker-mediamtx-server` | `554` (RTSP), `1935` (RTMP), `40105` (HLS), `40106` (WebRTC), `40107/udp` (WebRTC ICE), `40108/udp` (SRT) | `8554`, `1935`, `8888`, `8889`, `8189/udp`, `8890/udp` |
+| `docker-mosquitto/` | `mosquitto` | `gr-docker-mosquitto-broker` | `40109` (MQTT), `40110` (WS) | `1883`, `9001` |
+| `docker-postgresql/` | `db`, `adminer` | `gr-docker-postgresql-db`, `gr-docker-postgresql-adminer` | `40111` (PostgreSQL), `40112` (Adminer) | `5432`, `8080` |
+| `docker-telegraf/` | `svr-telegraf` | `gr-docker-telegraf-agent` | — | — |
+
+---
+
+## Centralized Volume Storage
+
+All persistent bind mounts default to `${GR_VOLUMES_ROOT:-/srv/greenrich/volumes}`:
+
+- `/srv/greenrich/volumes/shared/mediamtx-recordings` (shared between `docker-mediamtx` and `dev-netcam`)
+- `/srv/greenrich/volumes/docker-mediamtx/mediamtx.yml`
+- `/srv/greenrich/volumes/docker-mosquitto/{config,data,log}`
+- `/srv/greenrich/volumes/docker-postgresql/pgdata`
+- `/srv/greenrich/volumes/docker-telegraf/telegraf.conf`
+- `/srv/greenrich/volumes/dev-notify/data`
+- `/srv/greenrich/volumes/dev-upimage/images`
 
 ---
 
@@ -71,7 +85,7 @@ docker compose -f docker-mediamtx/docker-compose.yaml up -d
 
 ### 3. Configure & Start Application Services
 
-Each service includes an `.env.example` file (where applicable). Copy it to `.env`, update secrets/endpoints, and start with Docker Compose:
+Each folder includes an `.env.example` file. Copy it to `.env`, update secrets/endpoints, and start with Docker Compose:
 
 ```bash
 # Example: dev-frontend

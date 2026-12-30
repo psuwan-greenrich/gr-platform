@@ -85,10 +85,10 @@ To enable Redis-backed queueing, set `QUEUE_MODE=redis` in `.env` and start with
 docker compose --profile redis up -d --build
 ```
 
-Check health or open the built-in Web Admin UI:
+Check health or open the built-in Web Admin UI (Docker host port `40102`, or `4200` for local `npm run dev`):
 ```bash
-curl http://localhost:4200/healthz
-# Web Admin UI: http://localhost:4200/
+curl http://localhost:40102/healthz
+# Web Admin UI: http://localhost:40102/
 ```
 
 ---

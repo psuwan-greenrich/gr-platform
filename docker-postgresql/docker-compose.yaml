@@ -1,44 +1,48 @@
 services:
   db:
     image: timescale/timescaledb-ha:pg17
-    container_name: iiot-postgres
+    container_name: gr-docker-postgresql-db
     restart: unless-stopped
     shm_size: 256mb
     environment:
-      POSTGRES_USER: pgadmin
-      POSTGRES_PASSWORD: pgP@ssw0rd
-      POSTGRES_DB: pgdb_grprjiiot
+      TZ: ${TZ:-Asia/Bangkok}
+      POSTGRES_USER: ${POSTGRES_USER:-pgadmin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pgP@ssw0rd}
+      POSTGRES_DB: ${POSTGRES_DB:-pgdb_grprjiiot}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_HOST_PORT:-40111}:5432"
     volumes:
-      - pgdata:/home/postgres/pgdata
+      - ${GR_VOLUMES_ROOT:-/srv/greenrich/volumes}/docker-postgresql/pgdata:/home/postgres/pgdata
     networks:
-      - iiot-net
+      iiot-net:
+        aliases:
+          - iiot-postgres
+          - db
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U pgadmin -d pgdb_grprjiiot"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pgadmin} -d ${POSTGRES_DB:-pgdb_grprjiiot}"]
       interval: 10s
       timeout: 5s
       retries: 5
 
   adminer:
     image: adminer:latest
-    container_name: iiot-adminer
+    container_name: gr-docker-postgresql-adminer
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
+      TZ: ${TZ:-Asia/Bangkok}
       ADMINER_DEFAULT_SERVER: db
       ADMINER_DESIGN: pepa-linha
     ports:
-      - "8081:8080"
+      - "${ADMINER_HOST_PORT:-40112}:8080"
     networks:
-      - iiot-net
-
-volumes:
-  pgdata:
+      iiot-net:
+        aliases:
+          - iiot-adminer
 
 networks:
   iiot-net:
-    #driver: bridge
     external: true
+    name: ${SHARED_NETWORK:-iiot-net}

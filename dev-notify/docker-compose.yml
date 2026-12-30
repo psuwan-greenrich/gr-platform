@@ -3,11 +3,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: dev-notify
+    container_name: gr-dev-notify-app
     restart: unless-stopped
     env_file:
       - .env
     environment:
+      TZ: ${TZ:-Asia/Bangkok}
       PORT: ${PORT:-4200}
       DB_DRIVER: ${DB_DRIVER:-postgres}
       DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://pgadmin:pgP%40ssw0rd@iiot-postgres:5432/pgdb_grprjiiot}
@@ -16,12 +17,14 @@ services:
       QUEUE_MODE: ${QUEUE_MODE:-memory}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
     ports:
-      - "${PORT:-4200}:4200"
+      - "${NOTIFY_HOST_PORT:-40102}:4200"
     volumes:
-      - notify_data:/app/data
+      - ${GR_VOLUMES_ROOT:-/srv/greenrich/volumes}/dev-notify/data:/app/data
       - ./config:/app/config:ro
     networks:
-      - iiot-net
+      iiot-net:
+        aliases:
+          - dev-notify
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4200/healthz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 15s
@@ -30,18 +33,19 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: dev-notify-redis
+    container_name: gr-dev-notify-redis
     profiles: ["redis"]
     restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Asia/Bangkok}
     networks:
-      - iiot-net
+      iiot-net:
+        aliases:
+          - redis
     ports:
-      - "6379:6379"
+      - "${NOTIFY_REDIS_PORT:-40103}:6379"
 
 networks:
   iiot-net:
     external: true
-    name: iiot-net
-
-volumes:
-  notify_data:
+    name: ${SHARED_NETWORK:-iiot-net}

@@ -1,15 +1,17 @@
-name: surv
+name: gr-dev-netcam
 
 services:
   backend:
     build: ./backend
+    container_name: gr-dev-netcam-backend
     env_file: .env
     environment:
+      TZ: ${TZ:-Asia/Bangkok}
       DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql+asyncpg://pgadmin:pgP%40ssw0rd@iiot-postgres:5432/pgdb_grprjiiot}
       DB_SCHEMA: ${DB_SCHEMA:-cam4g}
       NOTIFY_URL: ${NOTIFY_URL:-http://dev-notify:4200}
     volumes:
-      - ${RECORDINGS_SOURCE:?set RECORDINGS_SOURCE in .env}:/recordings
+      - ${RECORDINGS_SOURCE:-/srv/greenrich/volumes/shared/mediamtx-recordings}:/recordings
     networks:
       shared:
         aliases: [surv-backend]
@@ -17,9 +19,14 @@ services:
 
   web:
     build: ./frontend
+    container_name: gr-dev-netcam-web
+    environment:
+      TZ: ${TZ:-Asia/Bangkok}
     ports:
-      - "${WEB_PORT:-8080}:80"
-    networks: [shared]
+      - "${WEB_PORT:-40101}:80"
+    networks:
+      shared:
+        aliases: [surv-web]
     depends_on: [backend]
     restart: unless-stopped
 

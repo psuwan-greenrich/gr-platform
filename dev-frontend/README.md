@@ -56,7 +56,7 @@ npm run lint       # Run oxlint
 
 ## Docker Deployment (`iiot-net`)
 
-[`Dockerfile`](Dockerfile) and [`docker-compose.yml`](docker-compose.yml) run `greenrich-frontend` on port `5173` and attach it to the existing external Docker network `iiot-net` (defaulting `PG_HOST` to `iiot-postgres`, overridable via `DOCKER_PG_HOST`):
+[`Dockerfile`](Dockerfile) and [`docker-compose.yml`](docker-compose.yml) run `gr-dev-frontend-app` on host port `40100` (mapped to container port `5173`, configurable via `FRONTEND_PORT`) and attach it to the existing external Docker network `iiot-net` (defaulting `PG_HOST` to `iiot-postgres`, overridable via `DOCKER_PG_HOST`):
 
 ```bash
 docker compose up -d --build

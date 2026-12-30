@@ -1,15 +1,18 @@
 services:
   svr-telegraf:
     image: telegraf:latest
-    container_name: svr-telegraf
+    container_name: gr-docker-telegraf-agent
     restart: unless-stopped
     environment:
-      - TZ=Asia/Bangkok
+      - TZ=${TZ:-Asia/Bangkok}
     volumes:
-      - /opt/svr-telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+      - ${GR_VOLUMES_ROOT:-/srv/greenrich/volumes}/docker-telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
     networks:
-      - iiot-net
+      iiot-net:
+        aliases:
+          - svr-telegraf
 
 networks:
   iiot-net:
     external: true
+    name: ${SHARED_NETWORK:-iiot-net}

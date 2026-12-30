@@ -1,22 +1,25 @@
 services:
   cam-viewer:
     build: .
-    container_name: cam-ftp-viewer
+    container_name: gr-dev-upimage-cam-viewer
     restart: unless-stopped
     ports:
-      - "8084:8000"
+      - "${UPIMAGE_PORT:-40104}:8000"
     environment:
-      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://157.85.102.185:8084}
+      TZ: ${TZ:-Asia/Bangkok}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://157.85.102.185:40104}
       NOTIFY_ENABLED: ${NOTIFY_ENABLED:-true}
       NOTIFY_URL: ${NOTIFY_URL:-http://dev-notify:4200}
       NOTIFY_API_KEY: ${NOTIFY_API_KEY:-dev-notify-secret-key}
       NOTIFY_DEVICE_ID: ${NOTIFY_DEVICE_ID:-CAM-INTRU}
     volumes:
-      - /home/griiot/ftp/files/img-intru:/images:ro
+      - ${GR_VOLUMES_ROOT:-/srv/greenrich/volumes}/dev-upimage/images:/images:ro
     networks:
-      - iiot-net
+      iiot-net:
+        aliases:
+          - cam-ftp-viewer
 
 networks:
   iiot-net:
     external: true
-    name: iiot-net
+    name: ${SHARED_NETWORK:-iiot-net}
