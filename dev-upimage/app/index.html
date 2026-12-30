@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera FTP Viewer</title>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        body { font-family: system-ui, sans-serif; background: #121212; color: #eee; margin: 0; padding: 20px; }
+        h1 { text-align: center; font-weight: 400; }
+        .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 20px; }
+        .card { background: #1e1e1e; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        .card img { width: 100%; height: 200px; object-fit: cover; display: block; cursor: pointer; }
+        .card .caption { padding: 10px; font-size: 0.85rem; color: #aaa; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+    </style>
+</head>
+<body>
+    <h1>Camera Live Feed</h1>
+    <div class="gallery" id="gallery"></div>
+
+    <script>
+        const gallery = document.getElementById('gallery');
+
+        function createCard(filename) {
+            const card = document.createElement('div');
+            card.className = 'card';
+            const imgUrl = `/images/${encodeURIComponent(filename)}`;
+            card.innerHTML = `
+                <img src="${imgUrl}" alt="${filename}" onclick="window.open('${imgUrl}', '_blank')">
+                <div class="caption">${filename}</div>
+            `;
+            return card;
+        }
+
+        // Load existing images on page load
+        async function loadInitialImages() {
+            const res = await fetch('/api/images');
+            const data = await res.json();
+            gallery.innerHTML = '';
+            data.images.forEach(img => gallery.appendChild(createCard(img)));
+        }
+
+        // Listen for real-time uploads via SSE
+        const evtSource = new EventSource('/api/stream');
+        evtSource.onmessage = function(event) {
+            const newFile = event.data;
+            const imgUrl = `/images/${encodeURIComponent(newFile)}`;
+
+            // Prepend new image to gallery
+            gallery.insertBefore(createCard(newFile), gallery.firstChild);
+
+            // Trigger SweetAlert2 popup
+            Swal.fire({
+                title: 'New Image Uploaded!',
+                text: newFile,
+                imageUrl: imgUrl,
+                imageAlt: newFile,
+                imageHeight: 250,
+                toast: false,
+                position: 'center',
+                showConfirmButton: true,
+                confirmButtonText: 'OK',
+                timer: 10000,
+                timerProgressBar: true,
+                background: '#1e1e1e',
+                color: '#fff'
+            });
+        };
+
+        loadInitialImages();
+    </script>
+</body>
+</html>

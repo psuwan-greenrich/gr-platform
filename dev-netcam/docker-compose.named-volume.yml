@@ -1,0 +1,12 @@
+# Use when your MediaMTX stores recordings in a named Docker volume instead of a host folder:
+#   docker compose -f docker-compose.yml -f docker-compose.named-volume.yml up -d --build
+# and set RECORDINGS_SOURCE=recordings and RECORDINGS_VOLUME_NAME=<volume name> in .env
+services:
+  backend:
+    volumes:
+      - recordings:/recordings
+
+volumes:
+  recordings:
+    external: true
+    name: ${RECORDINGS_VOLUME_NAME}

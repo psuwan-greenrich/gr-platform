@@ -1,0 +1,15 @@
+services:
+  svr-telegraf:
+    image: telegraf:latest
+    container_name: svr-telegraf
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Bangkok
+    volumes:
+      - /opt/svr-telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+    networks:
+      - iiot-net
+
+networks:
+  iiot-net:
+    external: true

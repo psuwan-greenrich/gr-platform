@@ -1,0 +1,44 @@
+services:
+  db:
+    image: timescale/timescaledb-ha:pg17
+    container_name: iiot-postgres
+    restart: unless-stopped
+    shm_size: 256mb
+    environment:
+      POSTGRES_USER: pgadmin
+      POSTGRES_PASSWORD: pgP@ssw0rd
+      POSTGRES_DB: pgdb_grprjiiot
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/home/postgres/pgdata
+    networks:
+      - iiot-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pgadmin -d pgdb_grprjiiot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  adminer:
+    image: adminer:latest
+    container_name: iiot-adminer
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+      ADMINER_DESIGN: pepa-linha
+    ports:
+      - "8081:8080"
+    networks:
+      - iiot-net
+
+volumes:
+  pgdata:
+
+networks:
+  iiot-net:
+    #driver: bridge
+    external: true

@@ -1,0 +1,59 @@
+channels:
+  ops_webhook:
+    adapter: webhook
+    enabled: false
+    config:
+      url: ${OPS_WEBHOOK_URL:-http://localhost:9999/webhook}
+      secret: ${WEBHOOK_SIGNING_SECRET:-webhook-hmac-secret}
+      timeout_ms: 5000
+
+  ops_telegram:
+    adapter: telegram
+    enabled: true
+    config:
+      bot_token: ${TELEGRAM_BOT_TOKEN:-}
+      chat_id: ${TELEGRAM_CHAT_ID:-}
+
+  ops_slack:
+    adapter: slack
+    enabled: false
+    config:
+      webhook_url: ${SLACK_WEBHOOK_URL:-}
+
+  ops_discord:
+    adapter: discord
+    enabled: false
+    config:
+      webhook_url: ${DISCORD_WEBHOOK_URL:-}
+
+  ops_email:
+    adapter: email
+    enabled: true
+    config:
+      to: ${ALERT_EMAIL_TO:-}
+      from: ${SMTP_FROM:-${SMTP_USER:-alerts@greenrich.local}}
+
+  ops_sms:
+    adapter: sms
+    enabled: false
+    config:
+      gateway_url: ${SMS_GATEWAY_URL:-}
+      to: ${SMS_RECIPIENT:-}
+
+rules:
+  - name: Critical intrusion & power failures go to all urgent channels
+    match:
+      category: [intrusion, power]
+      severity: [critical]
+    channels: [ops_telegram, ops_slack, ops_email, ops_webhook, ops_sms]
+
+  - name: Camera lost or recovered events
+    match:
+      category: [camera]
+      event_type: [camera.*]
+    channels: [ops_telegram, ops_slack, ops_discord, ops_webhook, ops_email]
+
+  - name: Fallback for all warning and critical alerts
+    match:
+      severity: [warning, critical]
+    channels: [ops_telegram, ops_webhook, ops_email]

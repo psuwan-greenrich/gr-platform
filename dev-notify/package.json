@@ -1,0 +1,33 @@
+{
+  "name": "dev-notify",
+  "version": "1.0.0",
+  "description": "Centralized alert and notification hub for physical/infrastructure systems (intrusion, solar/mains power, camera)",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "send-alert": "node scripts/send-alert.mjs"
+  },
+  "dependencies": {
+    "dotenv": "^16.5.0",
+    "fastify": "^5.3.2",
+    "ioredis": "^5.6.1",
+    "mqtt": "^5.13.0",
+    "nodemailer": "^6.10.0",
+    "pg": "^8.16.0",
+    "pino": "^9.6.0",
+    "yaml": "^2.7.1",
+    "zod": "^3.24.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.3",
+    "@types/nodemailer": "^6.4.17",
+    "@types/pg": "^8.15.2",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.2"
+  }
+}

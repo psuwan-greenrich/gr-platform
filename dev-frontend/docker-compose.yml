@@ -1,0 +1,34 @@
+services:
+  greenrich-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+    container_name: greenrich-frontend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PG_HOST: ${DOCKER_PG_HOST:-iiot-postgres}
+      PG_PORT: ${PG_PORT:-5432}
+      PG_USER: ${PG_USER:-pgadmin}
+      PG_PASSWORD: ${PG_PASSWORD:-pgP@ssw0rd}
+      PG_DATABASE: ${PG_DATABASE:-pgdb_grprjiiot}
+      PG_TABLE: ${PG_TABLE:-mqtt_consumer}
+      PG_OFFLINE_THRESHOLD_SEC: ${PG_OFFLINE_THRESHOLD_SEC:-120}
+    ports:
+      - "${PORT:-5173}:5173"
+    networks:
+      - iiot-net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+networks:
+  iiot-net:
+    external: true
+    name: iiot-net

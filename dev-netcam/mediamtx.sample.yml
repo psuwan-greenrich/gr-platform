@@ -1,0 +1,55 @@
+# Merge these keys into the mediamtx.yml your MediaMTX container already uses.
+# Do not replace your whole file. Check each key against your MediaMTX version.
+
+api: yes
+apiAddress: :9997
+
+hls: yes
+hlsAddress: :8888
+hlsVariant: fmp4          # H.265 needs fmp4 (or lowLatency), not mpegts
+
+rtsp: yes
+rtmp: yes
+srt: yes
+
+playback: yes             # optional: this app serves files itself
+playbackAddress: :9996
+
+pathDefaults:
+  record: yes
+  recordFormat: fmp4
+  recordPath: /recordings/%path/%Y-%m-%d_%H-%M-%S-%f   # folder per camera is required
+  recordPartDuration: 1s
+  recordSegmentDuration: 15m
+  recordDeleteAfter: 7d   # safety net while RETENTION_ENABLED=false
+
+# ---------- MODE A: open (ENABLE_STREAM_AUTH_WEBHOOK=false) ----------
+authMethod: internal
+authInternalUsers:
+  - user: any
+    pass:
+    ips: []
+    permissions:
+      - action: publish     # no anonymous "read": it would bypass user roles
+  - user: surv-backend            # = MEDIAMTX_USER
+    pass: CHANGE_ME               # = MEDIAMTX_PASSWORD
+    ips: []
+    permissions:
+      - action: api
+      - action: read
+      - action: playback
+
+# Open mode records only the paths listed in MediaMTX. Cameras added in the web app
+# are added as paths automatically. Keep an "all_others" entry only if unknown
+# paths should also be accepted.
+paths:
+  all_others:
+
+# ---------- MODE B: authenticated (ENABLE_STREAM_AUTH_WEBHOOK=true) ----------
+# Delete authMethod and authInternalUsers above, then use:
+#
+# authMethod: http
+# authHTTPAddress: http://surv-backend:8000/api/v1/webhooks/mediamtx/auth?secret=WEBHOOK_SECRET
+# authHTTPExclude: []
+#
+# and remove "all_others" so unknown paths are refused.

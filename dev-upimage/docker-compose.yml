@@ -1,0 +1,22 @@
+services:
+  cam-viewer:
+    build: .
+    container_name: cam-ftp-viewer
+    restart: unless-stopped
+    ports:
+      - "8084:8000"
+    environment:
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://157.85.102.185:8084}
+      NOTIFY_ENABLED: ${NOTIFY_ENABLED:-true}
+      NOTIFY_URL: ${NOTIFY_URL:-http://dev-notify:4200}
+      NOTIFY_API_KEY: ${NOTIFY_API_KEY:-dev-notify-secret-key}
+      NOTIFY_DEVICE_ID: ${NOTIFY_DEVICE_ID:-CAM-INTRU}
+    volumes:
+      - /home/griiot/ftp/files/img-intru:/images:ro
+    networks:
+      - iiot-net
+
+networks:
+  iiot-net:
+    external: true
+    name: iiot-net

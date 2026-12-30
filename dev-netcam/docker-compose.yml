@@ -1,0 +1,29 @@
+name: surv
+
+services:
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql+asyncpg://pgadmin:pgP%40ssw0rd@iiot-postgres:5432/pgdb_grprjiiot}
+      DB_SCHEMA: ${DB_SCHEMA:-cam4g}
+      NOTIFY_URL: ${NOTIFY_URL:-http://dev-notify:4200}
+    volumes:
+      - ${RECORDINGS_SOURCE:?set RECORDINGS_SOURCE in .env}:/recordings
+    networks:
+      shared:
+        aliases: [surv-backend]
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    networks: [shared]
+    depends_on: [backend]
+    restart: unless-stopped
+
+networks:
+  shared:
+    external: true
+    name: ${SHARED_NETWORK:-iiot-net}

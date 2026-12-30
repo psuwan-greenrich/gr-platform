@@ -1,0 +1,47 @@
+services:
+  dev-notify:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dev-notify
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PORT: ${PORT:-4200}
+      DB_DRIVER: ${DB_DRIVER:-postgres}
+      DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://pgadmin:pgP%40ssw0rd@iiot-postgres:5432/pgdb_grprjiiot}
+      SQLITE_PATH: /app/data/notify.db
+      ROUTING_CONFIG_PATH: /app/config/routing.example.yml
+      QUEUE_MODE: ${QUEUE_MODE:-memory}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+    ports:
+      - "${PORT:-4200}:4200"
+    volumes:
+      - notify_data:/app/data
+      - ./config:/app/config:ro
+    networks:
+      - iiot-net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4200/healthz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  redis:
+    image: redis:7-alpine
+    container_name: dev-notify-redis
+    profiles: ["redis"]
+    restart: unless-stopped
+    networks:
+      - iiot-net
+    ports:
+      - "6379:6379"
+
+networks:
+  iiot-net:
+    external: true
+    name: iiot-net
+
+volumes:
+  notify_data:
