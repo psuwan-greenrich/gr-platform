@@ -20,7 +20,14 @@ flowchart LR
     Upimage -->|"POST /api/v1/alerts"| Notify["dev-notify<br/>(gr-dev-notify-app :40102)"]
     Notify --> Postgres
 
-    Postgres --> Frontend["dev-frontend<br/>(gr-dev-frontend-app :40100)"]
+    Postgres --> Backend["dev-backend<br/>(gr-dev-backend-app :40113)"]
+    Mosquitto <-->|"Commands / Acks / Status"| Backend
+    Netcam <-->|"Cameras / Recordings"| Backend
+    Upimage <-->|"Snapshots"| Backend
+    Notify <-->|"Alerts"| Backend
+    MediaMTX -->|"HLS :40105 / WebRTC :40106"| Backend
+    Backend --> Frontend["dev-frontend<br/>(gr-dev-frontend-app :40100)"]
+    Postgres --> Frontend
     MediaMTX -->|"HLS :40105 / WebRTC :40106"| Frontend
 ```
 
@@ -32,6 +39,7 @@ flowchart LR
 
 | Directory | Service | Container Name | Tech Stack | Host Port | Container Port | Docs |
 |---|---|---|---|---|---|---|
+| `dev-backend/` | `api`, `worker` | `gr-dev-backend-app`, `gr-dev-backend-worker` | Python 3.12, FastAPI, SQLAlchemy 2.0, Alembic, aiomqtt | `40113` (api) | `8000/tcp` | [ADD_SERVICE](dev-backend/docs/ADD_SERVICE.md) |
 | `dev-frontend/` | `greenrich-frontend` | `gr-dev-frontend-app` | React 19, Vite 8, TypeScript, Tailwind CSS | `40100` | `5173/tcp` | [README](dev-frontend/README.md) |
 | `dev-netcam/` | `backend`, `web` | `gr-dev-netcam-backend`, `gr-dev-netcam-web` | FastAPI, Alembic, PostgreSQL, React, nginx | `40101` (web) | `80/tcp` (web), `8000/tcp` (backend) | [README](dev-netcam/README.md) |
 | `dev-notify/` | `dev-notify`, `redis` | `gr-dev-notify-app`, `gr-dev-notify-redis` | Node.js, Fastify, TypeScript, SQLite/PostgreSQL, Redis | `40102` (app), `40103` (redis) | `4200/tcp`, `6379/tcp` | [README](dev-notify/README.md) |
@@ -88,6 +96,10 @@ docker compose -f docker-mediamtx/docker-compose.yaml up -d
 Each folder includes an `.env.example` file. Copy it to `.env`, update secrets/endpoints, and start with Docker Compose:
 
 ```bash
+# Example: dev-backend
+cp dev-backend/.env.example dev-backend/.env
+docker compose -f dev-backend/docker-compose.yml up -d --build
+
 # Example: dev-frontend
 cp dev-frontend/.env.example dev-frontend/.env
 docker compose -f dev-frontend/docker-compose.yml up -d --build
