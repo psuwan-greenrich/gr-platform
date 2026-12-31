@@ -16,6 +16,24 @@ class LoginResponse(BaseModel):
     expires_in: int
 
 
+class VerifyCredentialsRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=255)
+    password: str = Field(min_length=1, max_length=256)
+    system_code: str | None = None
+
+
+class VerifyCredentialsResponse(BaseModel):
+    valid: bool
+    user_id: UUID | None = None
+    username: str = ""
+    email: str = ""
+    full_name: str = ""
+    user_type: str = ""
+    is_superuser: bool = False
+    permissions: list[str] = Field(default_factory=list)
+    site_keys: list[str] = Field(default_factory=list)
+
+
 class UserCreate(BaseModel):
     username: str = Field(min_length=3, max_length=64)
     email: EmailStr

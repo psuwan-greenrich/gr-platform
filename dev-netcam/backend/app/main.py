@@ -67,7 +67,36 @@ async def login(body: Login, response: Response, db=Depends(get_db)):
     if name == settings.admin_user.lower():
         if same(body.username, settings.admin_user) & same(body.password, settings.admin_password):
             claims = (ADMIN_ID, admin_version())
-    else:
+    elif settings.users_auth_url:
+        try:
+            async with httpx.AsyncClient(timeout=settings.users_auth_timeout_seconds) as client:
+                vr = await client.post(
+                    f"{settings.users_auth_url.rstrip('/')}/api/v1/auth/verify",
+                    json={"username": name, "password": body.password, "system_code": "netcam"},
+                )
+            if vr.status_code == 200:
+                vdata = vr.json()
+                if vdata.get("valid"):
+                    perms = set(vdata.get("permissions") or [])
+                    if vdata.get("is_superuser") or "netcam:camera:write" in perms:
+                        claims = (ADMIN_ID, admin_version())
+                    elif "netcam:camera:read" in perms or "netcam:recording:read" in perms:
+                        local_user = await db.scalar(select(User).where(User.username == name))
+                        if not local_user:
+                            local_user = User(
+                                username=name[:32],
+                                password_hash=hash_password(secrets.token_urlsafe(24)),
+                                enabled=True,
+                            )
+                            db.add(local_user)
+                            await db.commit()
+                            await db.refresh(local_user)
+                        if local_user.enabled:
+                            claims = (local_user.id, str(local_user.token_version))
+        except httpx.HTTPError as exc:
+            log.warning("dev-users auth verify unavailable: %s", exc)
+
+    if not claims and name != settings.admin_user.lower():
         user = await db.scalar(select(User).where(User.username == name))
         # Always hash, so response time does not reveal which usernames exist.
         ok = await asyncio.to_thread(verify_password, body.password,

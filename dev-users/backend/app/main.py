@@ -52,6 +52,8 @@ from app.schemas import (
     UserCreate,
     UserOut,
     UserUpdate,
+    VerifyCredentialsRequest,
+    VerifyCredentialsResponse,
 )
 from app.security import create_access_token, decode_access_token, hash_password, verify_password
 
@@ -287,6 +289,76 @@ def create_app() -> FastAPI:
             is_superuser=user.is_superuser,
         )
         return LoginResponse(access_token=token, expires_in=settings.jwt_ttl_seconds)
+
+    @api.post("/auth/verify", response_model=VerifyCredentialsResponse)
+    async def verify_credentials(
+        body: VerifyCredentialsRequest,
+        db: AsyncSession = Depends(get_db),
+    ) -> VerifyCredentialsResponse:
+        """Verify credentials and return permissions and site_keys for downstream services."""
+        ident = body.username.strip().lower()
+        user = await db.scalar(
+            select(User).where((User.username == ident) | (User.email == ident))
+        )
+        ok = verify_password(body.password, user.password_hash if user else _DUMMY_HASH)
+        if not ok or user is None or not user.is_active:
+            return VerifyCredentialsResponse(valid=False)
+
+        if user.is_superuser:
+            all_perms = sorted(p.code for p in await db.scalars(select(Permission)))
+            return VerifyCredentialsResponse(
+                valid=True,
+                user_id=user.id,
+                username=user.username,
+                email=user.email,
+                full_name=user.full_name,
+                user_type=user.user_type,
+                is_superuser=True,
+                permissions=all_perms,
+                site_keys=[],
+            )
+
+        perms: set[str] = set()
+        site_keys: set[str] = set()
+
+        if user.user_type == "greenrich":
+            sys_stmt = select(OwnerSystemAssignment).where(
+                OwnerSystemAssignment.user_id == user.id
+            )
+            for a in await db.scalars(sys_stmt):
+                if body.system_code and a.system.code != body.system_code:
+                    continue
+                perms.update(_effective_perms(a.role, a.granted_permissions, a.denied_permissions))
+
+            cust_stmt = select(OwnerCustomerAssignment).where(
+                OwnerCustomerAssignment.user_id == user.id
+            )
+            for ca in await db.scalars(cust_stmt):
+                perms.update(
+                    _effective_perms(ca.role, ca.granted_permissions, ca.denied_permissions)
+                )
+                proj_rows = await db.scalars(
+                    select(Project).where(Project.customer_id == ca.customer_id)
+                )
+                for p in proj_rows:
+                    site_keys.add(p.site_key)
+
+        mem_stmt = select(ProjectMembership).where(ProjectMembership.user_id == user.id)
+        for m in await db.scalars(mem_stmt):
+            perms.update(_effective_perms(m.role, m.granted_permissions, m.denied_permissions))
+            site_keys.add(m.project.site_key)
+
+        return VerifyCredentialsResponse(
+            valid=True,
+            user_id=user.id,
+            username=user.username,
+            email=user.email,
+            full_name=user.full_name,
+            user_type=user.user_type,
+            is_superuser=False,
+            permissions=sorted(perms),
+            site_keys=sorted(site_keys),
+        )
 
     @api.get("/auth/me", response_model=UserOut)
     async def me(user: User = Depends(get_current_user)) -> UserOut:

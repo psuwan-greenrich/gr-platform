@@ -28,6 +28,7 @@ flowchart LR
     MediaMTX -->|"HLS :40105 / WebRTC :40106"| Backend
     Backend --> Frontend["dev-frontend<br/>(gr-dev-frontend-app :40100)"]
     Postgres --> Users["dev-users<br/>(gr-dev-users-web :40114)"]
+    Postgres --> MgrDevices["dev-mgrdevices<br/>(gr-dev-mgrdevices-web :40115)"]
     Postgres --> Frontend
     MediaMTX -->|"HLS :40105 / WebRTC :40106"| Frontend
 ```
@@ -42,6 +43,7 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | `dev-backend/` | `api`, `worker` | `gr-dev-backend-app`, `gr-dev-backend-worker` | Python 3.12, FastAPI, SQLAlchemy 2.0, Alembic, aiomqtt | `40113` (api) | `8000/tcp` | [ADD_SERVICE](dev-backend/docs/ADD_SERVICE.md) |
 | `dev-users/` | `backend`, `web` | `gr-dev-users-backend`, `gr-dev-users-web` | FastAPI, Alembic, PostgreSQL, React, Tailwind CSS | `40114` (web) | `80/tcp` (web), `8000/tcp` (backend) | [MODIFY-02](MODIFY-02.md) |
+| `dev-mgrdevices/` | `backend`, `web` | `gr-dev-mgrdevices-backend`, `gr-dev-mgrdevices-web` | FastAPI, Alembic, PostgreSQL, React, Tailwind CSS | `40115` (web) | `80/tcp` (web), `8000/tcp` (backend) | — |
 | `dev-frontend/` | `greenrich-frontend` | `gr-dev-frontend-app` | React 19, Vite 8, TypeScript, Tailwind CSS | `40100` | `5173/tcp` | [README](dev-frontend/README.md) |
 | `dev-netcam/` | `backend`, `web` | `gr-dev-netcam-backend`, `gr-dev-netcam-web` | FastAPI, Alembic, PostgreSQL, React, nginx | `40101` (web) | `80/tcp` (web), `8000/tcp` (backend) | [README](dev-netcam/README.md) |
 | `dev-notify/` | `dev-notify`, `redis` | `gr-dev-notify-app`, `gr-dev-notify-redis` | Node.js, Fastify, TypeScript, SQLite/PostgreSQL, Redis | `40102` (app), `40103` (redis) | `4200/tcp`, `6379/tcp` | [README](dev-notify/README.md) |
@@ -105,6 +107,10 @@ docker compose -f dev-backend/docker-compose.yml up -d --build
 # Example: dev-users
 cp dev-users/.env.example dev-users/.env
 docker compose -f dev-users/docker-compose.yml up -d --build
+
+# Example: dev-mgrdevices
+cp dev-mgrdevices/.env.example dev-mgrdevices/.env
+docker compose -f dev-mgrdevices/docker-compose.yml up -d --build
 
 # Example: dev-frontend
 cp dev-frontend/.env.example dev-frontend/.env

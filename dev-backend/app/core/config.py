@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     notify_api_key: str = ""
 
     upimage_url: str = "http://cam-ftp-viewer:8000"
+    users_url: str = ""
 
     # Security / JWT
     jwt_algorithm: str = "EdDSA"

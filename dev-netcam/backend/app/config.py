@@ -47,5 +47,9 @@ class Settings(BaseSettings):
     notify_send_recovery: bool = True
     notify_timeout_seconds: float = 5.0
 
+    # Central RBAC user management (dev-users)
+    users_auth_url: str = ""
+    users_auth_timeout_seconds: float = 3.0
+
 
 settings = Settings()

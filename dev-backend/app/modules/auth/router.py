@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,9 +18,10 @@ from app.core.security import (
     hash_token,
     verify_password,
 )
+from app.modules.assets.models import Site
 from app.modules.auth.audit import record_audit_log
 from app.modules.auth.deps import Principal, get_current_principal
-from app.modules.auth.models import RefreshToken, User
+from app.modules.auth.models import RefreshToken, Role, User, UserSite
 from app.modules.auth.schemas import (
     LoginRequest,
     LogoutRequest,
@@ -111,6 +113,54 @@ async def login(
         select(User).where((User.username == ident) | (User.email == ident))
     )
     valid = verify_password(body.password, user.password_hash if user else _DUMMY_HASH)
+
+    if (not valid or user is None) and settings.users_url:
+        try:
+            async with httpx.AsyncClient(timeout=3.0) as client:
+                vr = await client.post(
+                    f"{settings.users_url.rstrip('/')}/api/v1/auth/verify",
+                    json={"username": ident, "password": body.password},
+                )
+            if vr.status_code == 200 and vr.json().get("valid"):
+                vdata = vr.json()
+                is_su = bool(vdata.get("is_superuser", False))
+                role_name = "admin" if is_su else "operator"
+                role = await db.scalar(select(Role).where(Role.name == role_name))
+                site_keys = list(vdata.get("site_keys") or [])
+                matched_sites = (
+                    list(await db.scalars(select(Site).where(Site.site_key.in_(site_keys))))
+                    if site_keys
+                    else []
+                )
+                uname = str(vdata["username"]).lower()
+                uemail = str(vdata["email"]).lower()
+                if user is None:
+                    user = User(
+                        username=uname,
+                        email=uemail,
+                        full_name=str(vdata.get("full_name", "")),
+                        password_hash=hash_password(body.password),
+                        is_active=True,
+                        is_superuser=is_su,
+                        roles=[role] if role else [],
+                        sites=[UserSite(site_id=s.id) for s in matched_sites],
+                    )
+                    db.add(user)
+                else:
+                    user.is_superuser = is_su
+                    user.password_hash = hash_password(body.password)
+                    if role:
+                        user.roles = [role]
+                    if not is_su:
+                        user.sites = [
+                            UserSite(user_id=user.id, site_id=s.id) for s in matched_sites
+                        ]
+                await db.flush()
+                await db.refresh(user)
+                valid = True
+        except httpx.HTTPError:
+            pass
+
     if not valid or user is None or not user.is_active:
         await record_audit_log(
             db,

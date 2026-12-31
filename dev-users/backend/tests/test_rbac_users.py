@@ -219,3 +219,24 @@ async def test_two_part_greenrich_and_customer_project_rbac(client: AsyncClient)
     audits = await client.get("/api/v1/audit-logs", headers=headers)
     assert audits.status_code == 200
     assert len(audits.json()) >= 4
+
+    # 4. Downstream service credential verification (/auth/verify)
+    verify_thanos = await client.post(
+        "/api/v1/auth/verify",
+        json={"username": "psuwan", "password": "@dmin4All", "system_code": "netcam"},
+    )
+    assert verify_thanos.status_code == 200
+    vt = verify_thanos.json()
+    assert vt["valid"] is True
+    assert vt["is_superuser"] is True
+    assert "netcam:camera:write" in vt["permissions"]
+
+    verify_cust = await client.post(
+        "/api/v1/auth/verify",
+        json={"username": f"cust_u_{suffix}", "password": "Password!123"},
+    )
+    assert verify_cust.status_code == 200
+    vc = verify_cust.json()
+    assert vc["valid"] is True
+    assert vc["is_superuser"] is False
+    assert f"site_a_{suffix}" in vc["site_keys"]

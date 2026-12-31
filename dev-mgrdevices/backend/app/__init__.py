@@ -1,0 +1,1 @@
+"""GreenRich Devices Management backend."""

@@ -1,0 +1,32 @@
+name: gr-dev-mgrdevices
+
+services:
+  backend:
+    build: ./backend
+    container_name: gr-dev-mgrdevices-backend
+    env_file: .env
+    environment:
+      TZ: ${TZ:-Asia/Bangkok}
+    networks:
+      shared:
+        aliases: [mgrdevices-backend]
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    container_name: gr-dev-mgrdevices-web
+    environment:
+      TZ: ${TZ:-Asia/Bangkok}
+    ports:
+      - "${MGRDEVICES_WEB_PORT:-40115}:80"
+    networks:
+      shared:
+        aliases: [mgrdevices-web]
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+networks:
+  shared:
+    external: true
+    name: ${SHARED_NETWORK:-iiot-net}
