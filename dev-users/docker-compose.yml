@@ -1,0 +1,32 @@
+name: gr-dev-users
+
+services:
+  backend:
+    build: ./backend
+    container_name: gr-dev-users-backend
+    env_file: .env
+    environment:
+      TZ: ${TZ:-Asia/Bangkok}
+    networks:
+      shared:
+        aliases: [users-backend]
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    container_name: gr-dev-users-web
+    environment:
+      TZ: ${TZ:-Asia/Bangkok}
+    ports:
+      - "${USERS_WEB_PORT:-40114}:80"
+    networks:
+      shared:
+        aliases: [users-web]
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+networks:
+  shared:
+    external: true
+    name: ${SHARED_NETWORK:-iiot-net}

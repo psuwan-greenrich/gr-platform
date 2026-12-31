@@ -52,3 +52,15 @@ Validated against a disposable `timescale/timescaledb:latest-pg17` container:
 - `mypy app tests` — **Success: no issues found in 68 source files**
 - `alembic upgrade head` — **Applied `0001` through `0005` cleanly**
 - `pytest -v` — **15 passed in 5.32s** (`test_health.py`, `test_auth_rbac.py`, `test_assets_telemetry_solar.py`, `test_commands_alarms_events.py`, `test_services_and_integrations.py`)
+
+---
+
+## 5. GreenRich User & RBAC Management (`dev-users/`)
+
+Added `dev-users/` (`gr-dev-users-backend` + `gr-dev-users-web` on host port **`40114`**, `iiot-net`, `TZ=Asia/Bangkok`) with two-part RBAC in the `rbac` PostgreSQL schema:
+
+- **Highest-Level User (`thanos`):** Sole superuser `psuwan` with full unrestricted access to view and manage everything (protected against deletion, deactivation, or duplicate superuser creation).
+- **Part 1 — The GreenRich (Owner):** Manages GreenRich staff (`rbac.users`), products/systems (`rbac.systems`: `platform`, `solar_pump`, `netcam`, `notify`, `upimage`), **Owner System RBAC** (`rbac.owner_system_assignments`), and **Owner Customer RBAC** (`rbac.owner_customer_assignments`) so owner staff can take care of assigned systems and assigned customers.
+- **Part 2 — The Customers (Per-Project RBAC):** Manages customer organizations (`rbac.customers`), customer users, and customer projects (`rbac.projects`), where each project has its own independent RBAC memberships (`rbac.project_memberships`).
+- **Verification:** `ruff check .` passed, `mypy app tests` passed (9 source files), `alembic upgrade head` (`0001_rbac_init`) + `pytest -v` passed (1 passed in 0.81s against disposable `timescale/timescaledb:latest-pg17`), and `dev-users/frontend` `npm run build` (`tsc --noEmit && vite build`) passed.
+
