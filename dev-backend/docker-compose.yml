@@ -1,0 +1,34 @@
+name: gr-dev-backend
+
+services:
+  api:
+    build: .
+    container_name: gr-dev-backend-app
+    env_file: .env
+    environment:
+      TZ: ${TZ:-Asia/Bangkok}
+    ports:
+      - "${API_PORT:-40113}:8000"
+    networks:
+      shared:
+        aliases: [dev-backend, dev-api]
+    restart: unless-stopped
+
+  worker:
+    build: .
+    container_name: gr-dev-backend-worker
+    env_file: .env
+    environment:
+      TZ: ${TZ:-Asia/Bangkok}
+    command: ["python", "-m", "app.worker.main"]
+    networks:
+      shared:
+        aliases: [dev-backend-worker]
+    depends_on:
+      - api
+    restart: unless-stopped
+
+networks:
+  shared:
+    external: true
+    name: ${SHARED_NETWORK:-iiot-net}

@@ -1,0 +1,1 @@
+"""dev-netcam integration adapter."""
